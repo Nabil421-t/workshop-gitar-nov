@@ -58,3 +58,12 @@ def test_cannot_transfer_after_the_event_starts(client, clock, alice_order):
     clock.advance(days=40)
     resp = transfer(client, alice_order["ticket_ids"][0], "bob@example.com")
     assert resp.status_code == 409
+
+
+def test_cannot_cancel_order_after_a_ticket_is_transferred(client, alice_order):
+    ticket_id = alice_order["ticket_ids"][0]
+    assert transfer(client, ticket_id, "bob@example.com").status_code == 200
+    resp = client.post(f"/orders/{alice_order['id']}/cancel", headers=ALICE)
+    assert resp.status_code == 409
+    assert resp.get_json() == {"error": "order has transferred tickets"}
+    assert held_tickets(client, BOB)[0]["status"] == "valid"
